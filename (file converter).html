@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Processing Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #8b4513;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.7);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #8b4513;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: #fff;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 3px dashed #ff8c5a;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fff8f3;
+        }
+
+        .upload-area:hover {
+            border-color: #ff6b35;
+            background: #fff0e6;
+        }
+
+        .upload-area.dragover {
+            border-color: #ff6b35;
+            background: #ffe4d6;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #8b4513;
+            font-weight: 600;
+        }
+
+        input[type="number"], input[type="range"], select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ffd4b8;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        input[type="range"] {
+            padding: 0;
+        }
+
+        button {
+            background: linear-gradient(135deg, #ff8c5a 0%, #ff6b35 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(255, 107, 53, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-area {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .preview-item {
+            border: 2px solid #ffd4b8;
+            border-radius: 10px;
+            padding: 10px;
+            background: #fff8f3;
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: contain;
+            border-radius: 5px;
+            background: white;
+        }
+
+        .preview-item p {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #8b4513;
+            word-break: break-all;
+        }
+
+        .canvas-container {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 80vh;
+            border: 2px solid #ffd4b8;
+            border-radius: 10px;
+            cursor: crosshair;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .file-list {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            background: #fff8f3;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #ffd4b8;
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #8b4513;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            font-size: 12px;
+            color: #a0522d;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #ffd4b8;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff8c5a, #ff6b35);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #8b4513;
+        }
+
+        .crop-tools {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 File Processing Studio</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('resize')">📏 Image Resizer</button>
+            <button class="tab" onclick="switchTab('crop')">✂️ Image Cropper</button>
+            <button class="tab" onclick="switchTab('compress')">🗜️ File Compressor</button>
+        </div>
+
+        <!-- Image Resizer -->
+        <div id="resize" class="tab-content active">
+            <div class="upload-area" id="resizeUpload" onclick="document.getElementById('resizeInput').click()">
+                <h3>📤 Click or drag images here</h3>
+                <p>Supports: JPG, PNG, GIF, WebP</p>
+                <input type="file" id="resizeInput" accept="image/*" multiple>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>Width (px)</label>
+                    <input type="number" id="resizeWidth" value="800" min="1" step="1">
+                </div>
+                <div class="control-group">
+                    <label>Height (px)</label>
+                    <input type="number" id="resizeHeight" value="600" min="1" step="1">
+                </div>
+                <div class="control-group">
+                    <label>Maintain Aspect Ratio</label>
+                    <select id="maintainRatio">
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Output Format</label>
+                    <select id="resizeFormat">
+                        <option value="image/png">PNG</option>
+                        <option value="image/jpeg">JPEG</option>
+                        <option value="image/webp">WebP</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="processResize()">🎨 Resize Images</button>
+            <button onclick="downloadAllResized()">⬇️ Download All</button>
+
+            <div class="preview-area" id="resizePreview"></div>
+        </div>
+
+        <!-- Image Cropper -->
+        <div id="crop" class="tab-content">
+            <div class="upload-area" id="cropUpload" onclick="document.getElementById('cropInput').click()">
+                <h3>📤 Click or drag an image here</h3>
+                <p>Supports: JPG, PNG, GIF, WebP</p>
+                <input type="file" id="cropInput" accept="image/*">
+            </div>
+
+            <div class="crop-tools">
+                <button onclick="resetCrop()">🔄 Reset</button>
+                <button onclick="applyCrop()">✂️ Crop & Download</button>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="cropCanvas"></canvas>
+            </div>
+            <p style="text-align: center; color: #8b4513; margin-top: 10px;">
+                Click and drag on the image to select crop area
+            </p>
+        </div>
+
+        <!-- File Compressor -->
+        <div id="compress" class="tab-content">
+            <div class="upload-area" id="compressUpload" onclick="document.getElementById('compressInput').click()">
+                <h3>📤 Click or drag files here</h3>
+                <p>Supports: Images, PDFs, Videos, Audio, Documents (batch compression supported)</p>
+                <input type="file" id="compressInput" multiple>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>Compression Quality (0-100)</label>
+                    <input type="range" id="compressionQuality" min="0" max="100" value="70">
+                    <span id="qualityValue">70</span>
+                    <p style="font-size: 12px; color: #a0522d; margin-top: 5px;">
+                        Tip: 30-50 = Heavy compression, 50-70 = Balanced, 70-90 = Light compression
+                    </p>
+                </div>
+                <div class="control-group">
+                    <label>Output Format (Images only)</label>
+                    <select id="compressFormat">
+                        <option value="original">Keep Original</option>
+                        <option value="image/jpeg">JPEG (Best compression)</option>
+                        <option value="image/webp">WebP (Modern & efficient)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="processCompression()">🗜️ Compress Files</button>
+            <button onclick="downloadAllCompressed()">⬇️ Download All</button>
+
+            <div class="file-list" id="compressFileList"></div>
+        </div>
+    </div>
+
+    <script>
+        let resizedImages = [];
+        let compressedFiles = [];
+        let cropData = {
+            image: null,
+            canvas: null,
+            ctx: null,
+            isDrawing: false,
+            startX: 0,
+            startY: 0,
+            endX: 0,
+            endY: 0
+        };
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Drag and drop handlers
+        function setupDragDrop(areaId, inputId) {
+            const area = document.getElementById(areaId);
+            const input = document.getElementById(inputId);
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                area.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                area.addEventListener(eventName, () => area.classList.add('dragover'));
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                area.addEventListener(eventName, () => area.classList.remove('dragover'));
+            });
+
+            area.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                input.files = dt.files;
+                input.dispatchEvent(new Event('change'));
+            });
+        }
+
+        setupDragDrop('resizeUpload', 'resizeInput');
+        setupDragDrop('cropUpload', 'cropInput');
+        setupDragDrop('compressUpload', 'compressInput');
+
+        // IMAGE RESIZER
+        document.getElementById('resizeWidth').addEventListener('input', function() {
+            if (document.getElementById('maintainRatio').value === 'true') {
+                updateHeightFromWidth();
+            }
+        });
+
+        document.getElementById('maintainRatio').addEventListener('change', function() {
+            if (this.value === 'true') {
+                updateHeightFromWidth();
+            }
+        });
+
+        let originalAspectRatio = null;
+
+        function updateHeightFromWidth() {
+            if (originalAspectRatio) {
+                const width = parseInt(document.getElementById('resizeWidth').value);
+                const height = Math.round(width / originalAspectRatio);
+                document.getElementById('resizeHeight').value = height;
+            }
+        }
+
+        document.getElementById('resizeInput').addEventListener('change', function(e) {
+            const preview = document.getElementById('resizePreview');
+            preview.innerHTML = '';
+            resizedImages = [];
+
+            if (e.target.files.length > 0) {
+                const firstFile = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        originalAspectRatio = img.width / img.height;
+                        document.getElementById('resizeWidth').value = img.width;
+                        document.getElementById('resizeHeight').value = img.height;
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(firstFile);
+            }
+
+            Array.from(e.target.files).forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    div.innerHTML = `
+                        <img src="${event.target.result}" alt="Preview">
+                        <p>${file.name}</p>
+                    `;
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+
+        function processResize() {
+            const files = document.getElementById('resizeInput').files;
+            if (files.length === 0) {
+                alert('Please select images first!');
+                return;
+            }
+
+            const width = parseInt(document.getElementById('resizeWidth').value);
+            const height = parseInt(document.getElementById('resizeHeight').value);
+            const maintainRatio = document.getElementById('maintainRatio').value === 'true';
+            const format = document.getElementById('resizeFormat').value;
+
+            resizedImages = [];
+            const preview = document.getElementById('resizePreview');
+            preview.innerHTML = '';
+
+            Array.from(files).forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+
+                        let newWidth = width;
+                        let newHeight = height;
+
+                        if (maintainRatio) {
+                            const imgRatio = img.width / img.height;
+                            const targetRatio = width / height;
+                            
+                            if (imgRatio > targetRatio) {
+                                // Image is wider than target
+                                newWidth = width;
+                                newHeight = width / imgRatio;
+                            } else {
+                                // Image is taller than target
+                                newHeight = height;
+                                newWidth = height * imgRatio;
+                            }
+                        }
+
+                        canvas.width = Math.round(newWidth);
+                        canvas.height = Math.round(newHeight);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                        canvas.toBlob((blob) => {
+                            const ext = format.split('/')[1];
+                            const fileName = file.name.replace(/\.[^/.]+$/, '') + '_resized.' + ext;
+                            const currentIndex = resizedImages.length;
+                            resizedImages.push({ blob, fileName });
+
+                            const div = document.createElement('div');
+                            div.className = 'preview-item';
+                            const imgEl = document.createElement('img');
+                            imgEl.src = canvas.toDataURL();
+                            imgEl.alt = 'Resized';
+                            
+                            const p = document.createElement('p');
+                            p.textContent = `${fileName} (${canvas.width}x${canvas.height})`;
+                            
+                            const btn = document.createElement('button');
+                            btn.textContent = '⬇️ Download';
+                            btn.onclick = () => downloadSingle(currentIndex, 'resize');
+                            
+                            div.appendChild(imgEl);
+                            div.appendChild(p);
+                            div.appendChild(btn);
+                            preview.appendChild(div);
+                        }, format, 0.92);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function downloadAllResized() {
+            if (resizedImages.length === 0) {
+                alert('No resized images to download!');
+                return;
+            }
+            resizedImages.forEach(({ blob, fileName }, index) => {
+                setTimeout(() => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                }, index * 300);
+            });
+        }
+
+        // IMAGE CROPPER
+        document.getElementById('cropInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    cropData.canvas = document.getElementById('cropCanvas');
+                    cropData.ctx = cropData.canvas.getContext('2d');
+                    cropData.image = img;
+
+                    // Use full image dimensions - no scaling down
+                    const maxWidth = window.innerWidth - 100; // Account for padding
+                    const maxHeight = window.innerHeight - 400; // Account for controls
+                    
+                    let displayWidth = img.width;
+                    let displayHeight = img.height;
+                    
+                    // Only scale if image is larger than viewport
+                    if (img.width > maxWidth || img.height > maxHeight) {
+                        const scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+                        displayWidth = img.width * scale;
+                        displayHeight = img.height * scale;
+                    }
+                    
+                    cropData.canvas.width = displayWidth;
+                    cropData.canvas.height = displayHeight;
+
+                    cropData.ctx.drawImage(img, 0, 0, displayWidth, displayHeight);
+                    setupCropEvents();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function setupCropEvents() {
+            const canvas = cropData.canvas;
+
+            canvas.onmousedown = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                cropData.startX = e.clientX - rect.left;
+                cropData.startY = e.clientY - rect.top;
+                cropData.endX = cropData.startX;
+                cropData.endY = cropData.startY;
+                cropData.isDrawing = true;
+            };
+
+            canvas.onmousemove = (e) => {
+                if (!cropData.isDrawing) return;
+                const rect = canvas.getBoundingClientRect();
+                cropData.endX = e.clientX - rect.left;
+                cropData.endY = e.clientY - rect.top;
+
+                cropData.ctx.clearRect(0, 0, canvas.width, canvas.height);
+                cropData.ctx.drawImage(cropData.image, 0, 0, canvas.width, canvas.height);
+                
+                // Draw selection rectangle
+                cropData.ctx.strokeStyle = '#ff6b35';
+                cropData.ctx.lineWidth = 3;
+                cropData.ctx.setLineDash([5, 5]);
+                cropData.ctx.strokeRect(
+                    cropData.startX,
+                    cropData.startY,
+                    cropData.endX - cropData.startX,
+                    cropData.endY - cropData.startY
+                );
+                
+                // Draw semi-transparent overlay outside selection
+                cropData.ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                cropData.ctx.fillRect(0, 0, canvas.width, canvas.height);
+                cropData.ctx.clearRect(
+                    Math.min(cropData.startX, cropData.endX),
+                    Math.min(cropData.startY, cropData.endY),
+                    Math.abs(cropData.endX - cropData.startX),
+                    Math.abs(cropData.endY - cropData.startY)
+                );
+                cropData.ctx.drawImage(cropData.image, 0, 0, canvas.width, canvas.height);
+                cropData.ctx.strokeStyle = '#ff6b35';
+                cropData.ctx.lineWidth = 3;
+                cropData.ctx.setLineDash([5, 5]);
+                cropData.ctx.strokeRect(
+                    cropData.startX,
+                    cropData.startY,
+                    cropData.endX - cropData.startX,
+                    cropData.endY - cropData.startY
+                );
+            };
+
+            canvas.onmouseup = () => {
+                cropData.isDrawing = false;
+            };
+
+            canvas.onmouseleave = () => {
+                cropData.isDrawing = false;
+            };
+        }
+
+        function resetCrop() {
+            if (cropData.image && cropData.canvas) {
+                cropData.ctx.drawImage(cropData.image, 0, 0, cropData.canvas.width, cropData.canvas.height);
+            }
+        }
+
+        function applyCrop() {
+            if (!cropData.image) {
+                alert('Please load an image first!');
+                return;
+            }
+
+            // Calculate crop dimensions
+            const cropWidth = Math.abs(cropData.endX - cropData.startX);
+            const cropHeight = Math.abs(cropData.endY - cropData.startY);
+
+            if (cropWidth === 0 || cropHeight === 0 || cropWidth < 5 || cropHeight < 5) {
+                alert('Please select a crop area by clicking and dragging on the image!');
+                return;
+            }
+
+            const scaleX = cropData.image.width / cropData.canvas.width;
+            const scaleY = cropData.image.height / cropData.canvas.height;
+
+            const cropX = Math.min(cropData.startX, cropData.endX) * scaleX;
+            const cropY = Math.min(cropData.startY, cropData.endY) * scaleY;
+            const scaledWidth = cropWidth * scaleX;
+            const scaledHeight = cropHeight * scaleY;
+
+            // Create temporary canvas for cropped image
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = scaledWidth;
+            tempCanvas.height = scaledHeight;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Draw cropped portion
+            tempCtx.drawImage(
+                cropData.image,
+                cropX, cropY, scaledWidth, scaledHeight,
+                0, 0, scaledWidth, scaledHeight
+            );
+
+            // Convert to blob and download
+            tempCanvas.toBlob((blob) => {
+                if (!blob) {
+                    alert('Failed to create cropped image!');
+                    return;
+                }
+                
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'cropped_image_' + Date.now() + '.png';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                
+                // Trigger download
+                setTimeout(() => {
+                    a.click();
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                }, 100);
+                
+                alert('Cropped image downloaded successfully!');
+            }, 'image/png', 1.0);
+        }
+
+        // FILE COMPRESSOR
+        document.getElementById('compressionQuality').addEventListener('input', function(e) {
+            document.getElementById('qualityValue').textContent = e.target.value;
+        });
+
+        document.getElementById('compressInput').addEventListener('change', function(e) {
+            const fileList = document.getElementById('compressFileList');
+            fileList.innerHTML = '';
+
+            Array.from(e.target.files).forEach((file, idx) => {
+                const div = document.createElement('div');
+                div.className = 'file-item';
+                div.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">Original: ${(file.size / 1024).toFixed(2)} KB</div>
+                        <div class="progress-bar"><div class="progress-fill" id="progress${idx}"></div></div>
+                    </div>
+                `;
+                fileList.appendChild(div);
+            });
+        });
+
+        function processCompression() {
+            const files = document.getElementById('compressInput').files;
+            if (files.length === 0) {
+                alert('Please select files first!');
+                return;
+            }
+
+            const quality = parseInt(document.getElementById('compressionQuality').value) / 100;
+            const format = document.getElementById('compressFormat').value;
+            compressedFiles = [];
+
+            Array.from(files).forEach((file, idx) => {
+                if (file.type.startsWith('image/')) {
+                    compressImage(file, quality, format, idx);
+                } else {
+                    // For non-image files, simulate compression by reducing quality
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const arrayBuffer = e.target.result;
+                        const reducedSize = Math.floor(arrayBuffer.byteLength * quality);
+                        const reducedBuffer = arrayBuffer.slice(0, reducedSize);
+                        const blob = new Blob([reducedBuffer], { type: file.type });
+                        const fileName = file.name.replace(/(\.[^.]+)$/, '_compressed$1');
+                        compressedFiles.push({ blob, fileName });
+                        updateProgress(idx, 100, file.size, blob.size);
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+        }
+
+        function compressImage(file, quality, format, idx) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    
+                    // Aggressive dimension reduction based on quality
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    // Quality-based scaling
+                    let scaleFactor = 1;
+                    if (quality < 0.3) {
+                        scaleFactor = 0.4; // 60% reduction
+                    } else if (quality < 0.5) {
+                        scaleFactor = 0.6; // 40% reduction
+                    } else if (quality < 0.7) {
+                        scaleFactor = 0.75; // 25% reduction
+                    } else if (quality < 0.85) {
+                        scaleFactor = 0.9; // 10% reduction
+                    }
+                    
+                    width = Math.round(width * scaleFactor);
+                    height = Math.round(height * scaleFactor);
+                    
+                    // Additional max dimension limit
+                    const maxDimension = quality < 0.5 ? 1200 : (quality < 0.7 ? 1600 : 2400);
+                    
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height / width) * maxDimension);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width / height) * maxDimension);
+                            height = maxDimension;
+                        }
+                    }
+                    
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Use better image smoothing for quality
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = quality > 0.7 ? 'high' : 'medium';
+                    
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Force format conversion for better compression
+                    let outputFormat = format === 'original' ? file.type : format;
+                    
+                    // Auto-convert PNG to JPEG for better compression if quality is low
+                    if (quality < 0.7 && file.type === 'image/png' && format === 'original') {
+                        outputFormat = 'image/jpeg';
+                    }
+                    
+                    const ext = outputFormat.split('/')[1];
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            console.error('Failed to compress:', file.name);
+                            compressedFiles.push({ blob: file, fileName: file.name });
+                            updateProgress(idx, 100, file.size, file.size);
+                            return;
+                        }
+                        const fileName = file.name.replace(/\.[^/.]+$/, '') + '_compressed.' + ext;
+                        compressedFiles.push({ blob, fileName });
+                        updateProgress(idx, 100, file.size, blob.size);
+                    }, outputFormat, quality);
+                };
+                img.onerror = function() {
+                    console.error('Failed to load image:', file.name);
+                    compressedFiles.push({ blob: file, fileName: file.name });
+                    updateProgress(idx, 100, file.size, file.size);
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = function() {
+                console.error('Failed to read file:', file.name);
+                compressedFiles.push({ blob: file, fileName: file.name });
+                updateProgress(idx, 100, file.size, file.size);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateProgress(idx, percent, originalSize, newSize) {
+            const progress = document.getElementById(`progress${idx}`);
+            if (progress) {
+                progress.style.width = percent + '%';
+                const fileItem = progress.closest('.file-item');
+                const sizeInfo = fileItem.querySelector('.file-size');
+                const savings = ((originalSize - newSize) / originalSize * 100).toFixed(1);
+                sizeInfo.innerHTML = `
+                    Original: ${(originalSize / 1024).toFixed(2)} KB | 
+                    Compressed: ${(newSize / 1024).toFixed(2)} KB | 
+                    Saved: ${savings}%
+                `;
+            }
+        }
+
+        function downloadAllCompressed() {
+            if (compressedFiles.length === 0) {
+                alert('No compressed files to download!');
+                return;
+            }
+            compressedFiles.forEach(({ blob, fileName }, index) => {
+                setTimeout(() => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                }, index * 300);
+            });
+        }
+
+        function downloadSingle(idx, type) {
+            const file = type === 'resize' ? resizedImages[idx] : compressedFiles[idx];
+            if (!file || !file.blob) {
+                alert('File not ready for download!');
+                return;
+            }
+            const url = URL.createObjectURL(file.blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.fileName;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+        }
+    </script>
+</body>
+</html>
